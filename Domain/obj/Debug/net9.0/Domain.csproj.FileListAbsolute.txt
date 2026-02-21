@@ -9,3 +9,4 @@ C:\Users\user\Desktop\C_SHARP\CSHARP2\hw_c2_d16\Domain\obj\Debug\net9.0\Domain.d
 C:\Users\user\Desktop\C_SHARP\CSHARP2\hw_c2_d16\Domain\obj\Debug\net9.0\refint\Domain.dll
 C:\Users\user\Desktop\C_SHARP\CSHARP2\hw_c2_d16\Domain\obj\Debug\net9.0\Domain.pdb
 C:\Users\user\Desktop\C_SHARP\CSHARP2\hw_c2_d16\Domain\obj\Debug\net9.0\ref\Domain.dll
+C:\Users\user\Desktop\C_SHARP\CSHARP2\hw_c2_d16\Domain\obj\Debug\net9.0\Domain.sourcelink.json

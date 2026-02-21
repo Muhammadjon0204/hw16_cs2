@@ -10,7 +10,6 @@ public class Screening
         public int TheaterId { get; set; }
         public DateTime ScreeningTime { get; set; }
         public decimal TicketPrice { get; set; }
-        public string ScreeningRoom { get; set; } = string.Empty;
         public int AvailableSeats { get; set; }
         public string MovieTitle { get; set; } = string.Empty;
         public string TheaterName { get; set; } = string.Empty;

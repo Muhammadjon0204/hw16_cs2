@@ -11,8 +11,15 @@ public class MovieService : IMovie
     {
       using var connection = new Npgsql.NpgsqlConnection(connectionString);
       connection.Open();
-      var sql = $"INSERT INTO movies (title, director,year,duration,genre,description) VALUES ('{movie.Title}', '{movie.Director}', '{movie.Year}','{movie.Duration}','{movie.Genre}','{movie.Description}')";
+      var sql = $"INSERT INTO movies (title, director,year,duration,genre,description) VALUES (@title, @director, @year,@duration,@genre,@description)";
+
       using var command = new Npgsql.NpgsqlCommand(sql, connection);
+      command.Parameters.AddWithValue("@title", movie.Title);
+      command.Parameters.AddWithValue("@director", movie.Director);
+      command.Parameters.AddWithValue("@year", movie.Year);
+      command.Parameters.AddWithValue("@duration", movie.Duration);
+      command.Parameters.AddWithValue("@genre", movie.Genre);
+      command.Parameters.AddWithValue("@description", movie.Description);
       command.ExecuteNonQuery();
 
     }
@@ -21,8 +28,9 @@ public class MovieService : IMovie
     {
       using var connection = new Npgsql.NpgsqlConnection(connectionString);
       connection.Open();
-        var sql = $"DELETE FROM movies WHERE id = {id}";
+        var sql = $"DELETE FROM movies WHERE id = @id";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@id", id);
         command.ExecuteNonQuery();
     }
 
@@ -55,8 +63,9 @@ public class MovieService : IMovie
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = $"SELECT * FROM movies WHERE id = {id}";
+        var sql = $"SELECT * FROM movies WHERE id = @id";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@id", id);
         using var reader = command.ExecuteReader();
         {
             return new Movie
@@ -76,8 +85,9 @@ public class MovieService : IMovie
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = $"SELECT * FROM movies WHERE genre = '{genre}'";
+        var sql = $"SELECT * FROM movies WHERE genre = @genre";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@genre", genre);
         using var reader = command.ExecuteReader();
         var movies = new List<Movie>();
         while (reader.Read())
@@ -140,8 +150,15 @@ public class MovieService : IMovie
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = $"UPDATE movies SET title = '{movie.Title}', director = '{movie.Director}', year = {movie.Year}, duration={movie.Duration}, genre = '{movie.Genre}', description = '{movie.Description}' WHERE id = {movie.Id}";
+        var sql = $"UPDATE movies SET title = @title, director = @director, year = @year, duration=@duration, genre = @genre, description = @description WHERE id = @id";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@title", movie.Title);
+        command.Parameters.AddWithValue("@director", movie.Director);
+        command.Parameters.AddWithValue("@year", movie.Year);
+        command.Parameters.AddWithValue("@duration", movie.Duration);
+        command.Parameters.AddWithValue("@genre", movie.Genre);
+        command.Parameters.AddWithValue("@description", movie.Description);
+        command.Parameters.AddWithValue("@id", movie.Id);
         command.ExecuteNonQuery();
     }
 }

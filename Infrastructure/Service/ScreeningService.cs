@@ -10,9 +10,14 @@ public class ScreeningService : IScreeningService
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = $"INSERT INTO screenings (movie_id, theater_id, screening_time, ticket_price, screening_room, available_seats) " +
-                  $"VALUES ({screening.MovieId}, {screening.TheaterId}, '{screening.ScreeningTime:yyyy-MM-dd HH:mm:ss}', {screening.TicketPrice}, '{screening.ScreeningRoom}', {screening.AvailableSeats})";
+        var sql = $"INSERT INTO screenings (movie_id, theater_id, screening_time, ticket_price, available_seats) " +
+                  $"VALUES (@movie_id, @theater_id, @screening_time, @ticket_price, @available_seats)";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@movie_id", screening.MovieId);
+        command.Parameters.AddWithValue("@theater_id", screening.TheaterId);
+        command.Parameters.AddWithValue("@screening_time", screening.ScreeningTime);
+        command.Parameters.AddWithValue("@ticket_price", screening.TicketPrice);
+        command.Parameters.AddWithValue("@available_seats", screening.AvailableSeats);
         command.ExecuteNonQuery();
     }
 
@@ -20,8 +25,9 @@ public class ScreeningService : IScreeningService
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = $"DELETE FROM screenings WHERE id = {id}";
+        var sql = $"DELETE FROM screenings WHERE id = @id";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@id", id);
         command.ExecuteNonQuery();
     }
 
@@ -29,7 +35,7 @@ public class ScreeningService : IScreeningService
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = @"SELECT s.id, s.movie_id, s.theater_id, s.screening_time, s.ticket_price, s.screening_room, s.available_seats, m.title AS movie_title, t.name AS theater_name " +
+        var sql = @"SELECT s.id, s.movie_id, s.theater_id, s.screening_time, s.ticket_price, s.available_seats, m.title AS movie_title, t.name AS theater_name " +
                   "FROM screenings s " +
                   "JOIN movies m ON s.movie_id = m.id " +
                   "JOIN theaters t ON s.theater_id = t.id";
@@ -45,10 +51,9 @@ public class ScreeningService : IScreeningService
                 TheaterId = reader.GetInt32(2),
                 ScreeningTime = reader.GetDateTime(3),
                 TicketPrice = reader.GetDecimal(4),
-                ScreeningRoom = reader.GetString(5),
-                AvailableSeats = reader.GetInt32(6),
-                MovieTitle = reader.GetString(7),
-                TheaterName = reader.GetString(8)
+                AvailableSeats = reader.GetInt32(5),
+                MovieTitle = reader.GetString(6),
+                TheaterName = reader.GetString(7)
             });
         }
         return screenings;
@@ -58,7 +63,7 @@ public class ScreeningService : IScreeningService
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = @"SELECT s.id, s.movie_id, s.theater_id, s.screening_time, s.ticket_price, s.screening_room, s.available_seats, m.title AS movie_title, t.name AS theater_name " +
+        var sql = @"SELECT s.id, s.movie_id, s.theater_id, s.screening_time, s.ticket_price, s.available_seats, m.title AS movie_title, t.name AS theater_name " +
                   "FROM screenings s " +
                   "JOIN movies m ON s.movie_id = m.id " +
                   "JOIN theaters t ON s.theater_id = t.id " +
@@ -76,10 +81,9 @@ public class ScreeningService : IScreeningService
                 TheaterId = reader.GetInt32(2),
                 ScreeningTime = reader.GetDateTime(3),
                 TicketPrice = reader.GetDecimal(4),
-                ScreeningRoom = reader.GetString(5),
-                AvailableSeats = reader.GetInt32(6),
-                MovieTitle = reader.GetString(7),
-                TheaterName = reader.GetString(8)
+                AvailableSeats = reader.GetInt32(5),
+                MovieTitle = reader.GetString(6),
+                TheaterName = reader.GetString(7)
             });
         }
         return screenings;
@@ -89,15 +93,14 @@ public class ScreeningService : IScreeningService
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = @"SELECT s.id, s.movie_id, s.theater_id, s.screening_time, s.ticket_price, s.screening_room, s.available_seats, m.title AS movie_title, t.name AS theater_name " +
+        var sql = @"SELECT s.id, s.movie_id, s.theater_id, s.screening_time, s.ticket_price, s.available_seats, m.title AS movie_title, t.name AS theater_name " +
                   "FROM screenings s " +
                   "JOIN movies m ON s.movie_id = m.id " +
                   "JOIN theaters t ON s.theater_id = t.id " +
-                  $"WHERE s.id = {id}";
+                  $"WHERE s.id = @id";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@id", id);
         using var reader = command.ExecuteReader();
-        if (reader.Read())
-        {
             return new Screening
             {
                 Id = reader.GetInt32(0),
@@ -105,14 +108,11 @@ public class ScreeningService : IScreeningService
                 TheaterId = reader.GetInt32(2),
                 ScreeningTime = reader.GetDateTime(3),
                 TicketPrice = reader.GetDecimal(4),
-                ScreeningRoom = reader.GetString(5),
-                AvailableSeats = reader.GetInt32(6),
-                MovieTitle = reader.GetString(7),
-                TheaterName = reader.GetString(8)
+                AvailableSeats = reader.GetInt32(5),
+                MovieTitle = reader.GetString(6),
+                TheaterName = reader.GetString(7)
             };
-        }
-        throw new ArgumentException("Screening not found");
-    }
+}
     
 
     public Dictionary<string, int> GetScreeningCountPerMovie()
@@ -137,7 +137,7 @@ public class ScreeningService : IScreeningService
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = @"SELECT s.id, s.movie_id, s.theater_id, s.screening_time, s.ticket_price, s.screening_room, s.available_seats, m.title AS movie_title, t.name AS theater_name " +
+        var sql = @"SELECT s.id, s.movie_id, s.theater_id, s.screening_time, s.ticket_price, s.available_seats, m.title AS movie_title, t.name AS theater_name " +
                   "FROM screenings s " +
                   "JOIN movies m ON s.movie_id = m.id " +
                   "JOIN theaters t ON s.theater_id = t.id " +
@@ -154,10 +154,9 @@ public class ScreeningService : IScreeningService
                 TheaterId = reader.GetInt32(2),
                 ScreeningTime = reader.GetDateTime(3),
                 TicketPrice = reader.GetDecimal(4),
-                ScreeningRoom = reader.GetString(5),
-                AvailableSeats = reader.GetInt32(6),
-                MovieTitle = reader.GetString(7),
-                TheaterName = reader.GetString(8)
+                AvailableSeats = reader.GetInt32(5),
+                MovieTitle = reader.GetString(6),
+                TheaterName = reader.GetString(7)
             });
         }
         return screenings;
@@ -167,7 +166,7 @@ public class ScreeningService : IScreeningService
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = @"SELECT s.id, s.movie_id, s.theater_id, s.screening_time, s.ticket_price, s.screening_room, s.available_seats, m.title AS movie_title, t.name AS theater_name " +
+        var sql = @"SELECT s.id, s.movie_id, s.theater_id, s.screening_time, s.ticket_price, s.available_seats, m.title AS movie_title, t.name AS theater_name " +
                   "FROM screenings s " +
                   "JOIN movies m ON s.movie_id = m.id " +
                   "JOIN theaters t ON s.theater_id = t.id";
@@ -183,10 +182,9 @@ public class ScreeningService : IScreeningService
                 TheaterId = reader.GetInt32(2),
                 ScreeningTime = reader.GetDateTime(3),
                 TicketPrice = reader.GetDecimal(4),
-                ScreeningRoom = reader.GetString(5),
-                AvailableSeats = reader.GetInt32(6),
-                MovieTitle = reader.GetString(7),
-                TheaterName = reader.GetString(8)
+                AvailableSeats = reader.GetInt32(5),
+                MovieTitle = reader.GetString(6),
+                TheaterName = reader.GetString(7)
             });
         }
         return screenings;
@@ -196,14 +194,13 @@ public class ScreeningService : IScreeningService
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = @"UPDATE screenings SET movie_id = @movie_id, theater_id = @theater_id, screening_time = @screening_time, ticket_price = @ticket_price, screening_room = @screening_room, available_seats = @available_seats WHERE id = @id";
+        var sql = @"UPDATE screenings SET movie_id = @movie_id, theater_id = @theater_id, screening_time = @screening_time, ticket_price = @ticket_price, available_seats = @available_seats WHERE id = @id";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
         command.Parameters.AddWithValue("@id", screening.Id);
         command.Parameters.AddWithValue("@movie_id", screening.MovieId);
         command.Parameters.AddWithValue("@theater_id", screening.TheaterId);
         command.Parameters.AddWithValue("@screening_time", screening.ScreeningTime);
         command.Parameters.AddWithValue("@ticket_price", screening.TicketPrice);
-        command.Parameters.AddWithValue("@screening_room", screening.ScreeningRoom);
         command.Parameters.AddWithValue("@available_seats", screening.AvailableSeats);
         command.ExecuteNonQuery();
     }

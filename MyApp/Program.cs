@@ -45,7 +45,7 @@ foreach (var movie in allMovies)
 Console.WriteLine();
 
 
-Console.WriteLine("=== ФИЛЬМЫ ЖАНРА 'Sci-Fi' ===\n");
+Console.WriteLine("=== ФИЛЬМЫ ЖАНРА \n");
 var sciFiMovies = movieService.GetMoviesByGenre("Sci-Fi");
 foreach (var movie in sciFiMovies)
 {
@@ -109,9 +109,8 @@ if (movies.Count >= 2 && theaters.Count >= 2)
     { 
         MovieId = movies[0].Id, 
         TheaterId = theaters[0].Id, 
-        ScreeningTime = DateTime.Now.AddDays(1).AddHours(18), // Завтра в 18:00
+        ScreeningTime = DateTime.Now.AddDays(1).AddHours(18),
         TicketPrice = 10.00m, 
-        ScreeningRoom = "Room 1", 
         AvailableSeats = 100,
         MovieTitle = movies[0].Title, 
         TheaterName = theaters[0].Name 
@@ -121,9 +120,8 @@ if (movies.Count >= 2 && theaters.Count >= 2)
     { 
         MovieId = movies[1].Id, 
         TheaterId = theaters[1].Id, 
-        ScreeningTime = DateTime.Now.AddDays(1).AddHours(20), // Завтра в 20:00
+        ScreeningTime = DateTime.Now.AddDays(1).AddHours(20), 
         TicketPrice = 12.00m, 
-        ScreeningRoom = "Room 2", 
         AvailableSeats = 150,
         MovieTitle = movies[1].Title, 
         TheaterName = theaters[1].Name 

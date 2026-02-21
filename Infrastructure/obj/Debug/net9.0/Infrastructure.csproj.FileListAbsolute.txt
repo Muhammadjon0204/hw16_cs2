@@ -13,3 +13,4 @@ C:\Users\user\Desktop\C_SHARP\CSHARP2\hw_c2_d16\Infrastructure\obj\Debug\net9.0\
 C:\Users\user\Desktop\C_SHARP\CSHARP2\hw_c2_d16\Infrastructure\obj\Debug\net9.0\refint\Infrastructure.dll
 C:\Users\user\Desktop\C_SHARP\CSHARP2\hw_c2_d16\Infrastructure\obj\Debug\net9.0\Infrastructure.pdb
 C:\Users\user\Desktop\C_SHARP\CSHARP2\hw_c2_d16\Infrastructure\obj\Debug\net9.0\ref\Infrastructure.dll
+C:\Users\user\Desktop\C_SHARP\CSHARP2\hw_c2_d16\Infrastructure\obj\Debug\net9.0\Infrastructure.sourcelink.json

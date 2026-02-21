@@ -11,8 +11,13 @@ public class TheaterService : ITheater
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = $"INSERT INTO theaters (name, location,manager,phone,capacity) VALUES ('{theater.Name}', '{theater.Location}', '{theater.Manager}', '{theater.Phone}', '{theater.Capacity}')";
+        var sql = $"INSERT INTO theaters (name, location,manager,phone,capacity) VALUES (@name, @location, @manager, @phone, @capacity)";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@name", theater.Name);
+        command.Parameters.AddWithValue("@location", theater.Location);
+        command.Parameters.AddWithValue("@manager", theater.Manager);
+        command.Parameters.AddWithValue("@phone", theater.Phone);
+        command.Parameters.AddWithValue("@capacity", theater.Capacity);
         command.ExecuteNonQuery();
     }
 
@@ -53,8 +58,9 @@ public class TheaterService : ITheater
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = $"SELECT * FROM theaters WHERE id = {id}";
+        var sql = $"SELECT * FROM theaters WHERE id = @id";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue(@"id", id);
         using var reader = command.ExecuteReader();
         {
             return new Theater
@@ -73,8 +79,14 @@ public class TheaterService : ITheater
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = $"UPDATE theaters SET name='{theater.Name}', location='{theater.Location}', manager='{theater.Manager}', phone='{theater.Phone}', capacity='{theater.Capacity}' WHERE id={theater.Id}";
+        var sql = $"UPDATE theaters SET name=@name, location=@location, manager=@manger, phone=@phone, capacity=@capacity WHERE id=@id";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue(@"name", theater.Name);
+        command.Parameters.AddWithValue("@location", theater.Location);
+        command.Parameters.AddWithValue("@manager", theater.Manager);
+        command.Parameters.AddWithValue("@phone", theater.Phone);
+        command.Parameters.AddWithValue("@capacity", theater.Capacity);
+        command.Parameters.AddWithValue("@id", theater.Id);
         command.ExecuteNonQuery();
     }
 }

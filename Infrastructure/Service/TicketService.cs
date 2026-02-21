@@ -11,8 +11,12 @@ public class TicketService : ITicketService
     {
        using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = $"INSERT INTO tickets (screening_id, customer_name, seat_number, price) VALUES ({ticket.ScreeningId}, '{ticket.CustomerName}', '{ticket.SeatNumber}', {ticket.Price})";
+        var sql = $"INSERT INTO tickets (screening_id, customer_name, seat_number, price) VALUES (@screening_id, @customer_name, @seat_number, @price)";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@screening_id", ticket.ScreeningId);
+        command.Parameters.AddWithValue("@customer_name", ticket.CustomerName);
+        command.Parameters.AddWithValue("@seat_number", ticket.SeatNumber);
+        command.Parameters.AddWithValue("@price", ticket.Price);
         command.ExecuteNonQuery();
     }
 
@@ -20,8 +24,9 @@ public class TicketService : ITicketService
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = $"SELECT available_seats FROM screenings WHERE id = {screeningId}";
+        var sql = $"SELECT available_seats FROM screenings WHERE id = @screeningId";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@screeningId", screeningId);
         using var reader = command.ExecuteReader();
         if (reader.Read())
         {
@@ -29,8 +34,9 @@ public class TicketService : ITicketService
             if (availableSeats > 0)
             {
                 reader.Close();
-                var updateSql = $"UPDATE screenings SET available_seats = available_seats - 1 WHERE id = {screeningId}";
+                var updateSql = $"UPDATE screenings SET available_seats = available_seats - 1 WHERE id = @screeningId";
                 using var updateCommand = new Npgsql.NpgsqlCommand(updateSql, connection);
+                updateCommand.Parameters.AddWithValue("@screeningId", screeningId);
                 updateCommand.ExecuteNonQuery();
 
                 var insertSql = $"INSERT INTO tickets (screening_id, customer_name, seat_number, price) VALUES ({screeningId}, '{customerName}', '{seatNumber}', (SELECT ticket_price FROM screenings WHERE id = {screeningId}))";
@@ -49,8 +55,9 @@ public class TicketService : ITicketService
 
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = $"DELETE FROM tickets WHERE id = {id}";
+        var sql = $"DELETE FROM tickets WHERE id = @id";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue(@"id",id);
         command.ExecuteNonQuery();
     }
 
@@ -58,7 +65,7 @@ public class TicketService : ITicketService
     {
       using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = "SELECT t.id, t.screening_id, t.customer_name, t.seat_number, t.price, s.movie_title, s.theater_name, s.screening_time FROM tickets t JOIN screenings s ON t.screening_id = s.id";
+        var sql = "SELECT t.id, t.screening_id, t.customer_name, t.seat_number, t.price, s.screening_time FROM tickets t JOIN screenings s ON t.screening_id = s.id";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
         using var reader = command.ExecuteReader();
         var tickets = new List<Ticket>();
@@ -71,9 +78,7 @@ public class TicketService : ITicketService
                 CustomerName = reader.GetString(2),
                 SeatNumber = reader.GetString(3),
                 Price = reader.GetDecimal(4),
-                MovieTitle = reader.GetString(5),
-                TheaterName = reader.GetString(6),
-                ScreeningTime = reader.GetDateTime(7)
+                ScreeningTime = reader.GetDateTime(5)
             });
         }
         return tickets;
@@ -83,8 +88,13 @@ public class TicketService : ITicketService
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = "SELECT s.movie_title, COUNT(*) FROM tickets t JOIN screenings s ON t.screening_id = s.id GROUP BY s.movie_title";
-        using var command = new Npgsql.NpgsqlCommand(sql, connection);
+  var sql = @"
+        SELECT m.title, COUNT(*) as sold_count 
+        FROM tickets t 
+        JOIN screenings s ON t.screening_id = s.id
+        JOIN movies m ON s.movie_id = m.id
+        GROUP BY m.title";      
+          using var command = new Npgsql.NpgsqlCommand(sql, connection);
         using var reader = command.ExecuteReader();
         var result = new Dictionary<string, int>();
         while (reader.Read())
@@ -98,8 +108,9 @@ public class TicketService : ITicketService
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = $"SELECT t.id, t.screening_id, t.customer_name, t.seat_number, t.price, s.movie_title, s.theater_name, s.screening_time FROM tickets t JOIN screenings s ON t.screening_id = s.id WHERE t.id = {id}"; 
+        var sql = $"SELECT t.id, t.screening_id, t.customer_name, t.seat_number, t.price, s.screening_time FROM tickets t JOIN screenings s ON t.screening_id = s.id WHERE t.id = @id"; 
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue(@"id",id);
         using var reader = command.ExecuteReader();
         if (reader.Read())
         {
@@ -110,9 +121,7 @@ public class TicketService : ITicketService
                 CustomerName = reader.GetString(2),
                 SeatNumber = reader.GetString(3),
                 Price = reader.GetDecimal(4),
-                MovieTitle = reader.GetString(5),
-                TheaterName = reader.GetString(6),
-                ScreeningTime = reader.GetDateTime(7)
+                ScreeningTime = reader.GetDateTime(5)
             };
         }
         return null!;
@@ -122,8 +131,9 @@ public class TicketService : ITicketService
     {
        using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = $"SELECT t.id, t.screening_id, t.customer_name, t.seat_number, t.price, s.movie_title, s.theater_name, s.screening_time FROM tickets t JOIN screenings s ON t.screening_id = s.id WHERE s.movie_id = {movieId}";
+        var sql = $"SELECT t.id, t.screening_id, t.customer_name, t.seat_number, t.price, s.screening_time FROM tickets t JOIN screenings s ON t.screening_id = s.id WHERE s.movie_id = @movieId";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue(@"movieId",movieId);
         using var reader = command.ExecuteReader();
         var tickets = new List<Ticket>();
         while (reader.Read())
@@ -135,9 +145,7 @@ public class TicketService : ITicketService
                 CustomerName = reader.GetString(2),
                 SeatNumber = reader.GetString(3),
                 Price = reader.GetDecimal(4),
-                MovieTitle = reader.GetString(5),
-                TheaterName = reader.GetString(6),
-                ScreeningTime = reader.GetDateTime(7)
+                ScreeningTime = reader.GetDateTime(5)
             });
         }
         return tickets;
@@ -147,8 +155,9 @@ public class TicketService : ITicketService
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = $"SELECT t.id, t.screening_id, t.customer_name, t.seat_number, t.price, s.movie_title, s.theater_name, s.screening_time FROM tickets t JOIN screenings s ON t.screening_id = s.id WHERE s.theater_id = {theaterId}";
+        var sql = $"SELECT t.id, t.screening_id, t.customer_name, t.seat_number, t.price,  s.screening_time FROM tickets t JOIN screenings s ON t.screening_id = s.id WHERE s.theater_id = @theaterId";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@theaterId", theaterId);
         using var reader = command.ExecuteReader();
         var tickets = new List<Ticket>();
         while (reader.Read())
@@ -160,9 +169,7 @@ public class TicketService : ITicketService
                 CustomerName = reader.GetString(2),
                 SeatNumber = reader.GetString(3),
                 Price = reader.GetDecimal(4),
-                MovieTitle = reader.GetString(5),
-                TheaterName = reader.GetString(6),
-                ScreeningTime = reader.GetDateTime(7)
+                ScreeningTime = reader.GetDateTime(5)
             });
         }
         return tickets;
@@ -173,8 +180,13 @@ public class TicketService : ITicketService
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = $"UPDATE tickets SET screening_id = {ticket.ScreeningId}, customer_name = '{ticket.CustomerName}', seat_number = '{ticket.SeatNumber}', price = {ticket.Price} WHERE id = {ticket.Id}";
+        var sql = $"UPDATE tickets SET screening_id = @screening_id, customer_name = @customer_name, seat_number = @seat_number, price = @price WHERE id = @id";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@screening_id", ticket.ScreeningId);
+        command.Parameters.AddWithValue("@customer_name", ticket.CustomerName);
+        command.Parameters.AddWithValue("@seat_number", ticket.SeatNumber);
+        command.Parameters.AddWithValue("@price", ticket.Price);
+        command.Parameters.AddWithValue("@id", ticket.Id);
         command.ExecuteNonQuery();
     }
 }
