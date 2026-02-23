@@ -1,4 +1,5 @@
 using System;
+using System.Data;
 using Domain;
 using Infrastructure.Interface;
 using Npgsql;
@@ -124,7 +125,6 @@ public class MovieService : IMovie
         return movies;
     }
 
-    // 24. Фильмы, выпущенные в заданные годы
     public List<Movie> GetMoviesByYears(List<int> years)
     {
         using var connection = new NpgsqlConnection(connectionString);
@@ -256,6 +256,32 @@ public class MovieService : IMovie
         command.Parameters.AddWithValue("@description", movie.Description);
         command.Parameters.AddWithValue("@id", movie.Id);
         command.ExecuteNonQuery();
+    }
+        public List<Movie> GetAllMoviesWithDataSet()
+    {
+        var movies = new List<Movie>();
+        using var connection = new Npgsql.NpgsqlConnection(connectionString);
+        connection.Open();
+        var sql = "SELECT * FROM movies";
+        var adapter = new NpgsqlDataAdapter(sql, connection);
+        var dataSet = new DataSet();
+        adapter.Fill(dataSet,"movies");
+        var table = dataSet.Tables["movies"];
+        foreach (DataRow row in table.Rows)
+        {
+            var movie = new Movie
+            {
+                Id = Convert.ToInt32(row["id"]),
+                Title = row.Field<string>("title") ?? string.Empty,
+                Director = row.Field<string>("director") ?? string.Empty,
+                Year = Convert.ToInt32(row["year"]),
+                Duration = Convert.ToInt32(row["duration"]),
+                Genre = row.Field<string>("genre") ?? string.Empty,
+                Description = row.Field<string>("description") ?? string.Empty
+            };
+            movies.Add(movie);
+        }
+        return movies;
     }
 
 }
