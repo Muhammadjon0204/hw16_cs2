@@ -4,7 +4,7 @@ namespace Infrastructure.Interface;
 
 public interface IScreeningService
 {
-List<Screening> GetAllScreenings();
+        List<Screening> GetAllScreenings();
         Screening GetScreeningById(int id);
         void AddScreening(Screening screening);
         void UpdateScreening(Screening screening);
@@ -13,4 +13,9 @@ List<Screening> GetAllScreenings();
         List<Screening> GetFirstFiveScreenings();
         Dictionary<string, int> GetScreeningCountPerMovie();
         List<Screening> GetScreeningsWithMovieAndTheater();
+        List<Screening> GetScreeningsAboveAveragePrice();
+        List<(string TheaterName, decimal AvgPrice)> GetAveragePriceByTheater();
+        List<(string TheaterName, int SessionsCount)> GetSessionsCountByTheater();
+        List<string> GetTheatersWithoutSessionsNext7Days();
+        List<Screening> GetScreeningsWithFreeSeatsMoreThan(int minFreeSeats);
 }

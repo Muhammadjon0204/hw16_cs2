@@ -10,5 +10,6 @@ public interface ITheater
         void AddTheater(Theater theater);
         void UpdateTheater(Theater theater);
         void DeleteTheater(int id);
+        List<string> GetTheatersByMovieTitle(string movieTitle);
 
 }

@@ -1,6 +1,7 @@
 using System;
 using Domain;
 using Infrastructure.Interface;
+using Npgsql;
 
 namespace Infrastructure.Service;
 public class ScreeningService : IScreeningService
@@ -31,6 +32,175 @@ public class ScreeningService : IScreeningService
         command.ExecuteNonQuery();
     }
 
+    public Dictionary<string, decimal> GetTotalTicketSalesByMovie()
+{
+    using var connection = new Npgsql.NpgsqlConnection(connectionString);
+    connection.Open();
+    
+    var sql = @"
+        SELECT 
+            m.title,
+            COALESCE(SUM(t.price), 0) as total_sales
+        FROM movies m
+        LEFT JOIN screenings s ON m.id = s.movie_id
+        LEFT JOIN tickets t ON s.id = t.screening_id
+        GROUP BY m.id, m.title
+        ORDER BY total_sales DESC";
+    
+    using var command = new Npgsql.NpgsqlCommand(sql, connection);
+    using var reader = command.ExecuteReader();
+    
+    var result = new Dictionary<string, decimal>();
+    
+    while (reader.Read())
+    {
+        string movieTitle = reader.GetString(0);
+        decimal totalSales = reader.GetDecimal(1);
+        result.Add(movieTitle, totalSales);
+    }
+    
+    return result;
+}
+        public List<Screening> GetScreeningsAboveAveragePrice()
+        {
+            using var connection = new NpgsqlConnection(connectionString);
+            connection.Open();
+            
+            var sql = @"
+                SELECT s.*, m.title as movie_title, t.name as theater_name
+                FROM screenings s
+                JOIN movies m ON s.movie_id = m.id
+                JOIN theaters t ON s.theater_id = t.id
+                WHERE s.ticket_price > (SELECT AVG(ticket_price) FROM screenings)
+                ORDER BY s.ticket_price DESC";
+            
+            using var command = new NpgsqlCommand(sql, connection);
+            using var reader = command.ExecuteReader();
+            
+            var screenings = new List<Screening>();
+            while (reader.Read())
+            {
+                screenings.Add(new Screening
+                {
+                    Id = reader.GetInt32(0),
+                    MovieId = reader.GetInt32(1),
+                    TheaterId = reader.GetInt32(2),
+                    ScreeningTime = reader.GetDateTime(3),
+                    TicketPrice = reader.GetDecimal(4),
+                    AvailableSeats = reader.GetInt32(5),
+                    MovieTitle = reader.GetString(6),
+                    TheaterName = reader.GetString(7)
+                });
+            }
+            return screenings;
+        }
+
+        public List<(string TheaterName, decimal AvgPrice)> GetAveragePriceByTheater()
+        {
+            using var connection = new NpgsqlConnection(connectionString);
+            connection.Open();
+            
+            var sql = @"
+                SELECT t.name, COALESCE(AVG(s.ticket_price), 0) as avg_price
+                FROM theaters t
+                LEFT JOIN screenings s ON t.id = s.theater_id
+                GROUP BY t.id, t.name
+                ORDER BY avg_price DESC";
+            
+            using var command = new NpgsqlCommand(sql, connection);
+            using var reader = command.ExecuteReader();
+            
+            var result = new List<(string, decimal)>();
+            while (reader.Read())
+            {
+                result.Add((reader.GetString(0), reader.GetDecimal(1)));
+            }
+            return result;
+        }
+
+        public List<(string TheaterName, int SessionsCount)> GetSessionsCountByTheater()
+        {
+            using var connection = new NpgsqlConnection(connectionString);
+            connection.Open();
+            
+            var sql = @"
+                SELECT t.name, COUNT(s.id) as sessions_count
+                FROM theaters t
+                LEFT JOIN screenings s ON t.id = s.theater_id
+                GROUP BY t.id, t.name
+                ORDER BY sessions_count DESC";
+            
+            using var command = new NpgsqlCommand(sql, connection);
+            using var reader = command.ExecuteReader();
+            
+            var result = new List<(string, int)>();
+            while (reader.Read())
+            {
+                result.Add((reader.GetString(0), reader.GetInt32(1)));
+            }
+            return result;
+        }
+
+        public List<string> GetTheatersWithoutSessionsNext7Days()
+        {
+            using var connection = new NpgsqlConnection(connectionString);
+            connection.Open();
+            
+            var sql = @"
+                SELECT name
+                FROM theaters
+                WHERE id NOT IN (
+                    SELECT DISTINCT theater_id
+                    FROM screenings
+                    WHERE screening_time BETWEEN CURRENT_DATE AND CURRENT_DATE + INTERVAL '7 days'
+                )";
+            
+            using var command = new NpgsqlCommand(sql, connection);
+            using var reader = command.ExecuteReader();
+            
+            var theaters = new List<string>();
+            while (reader.Read())
+            {
+                theaters.Add(reader.GetString(0));
+            }
+            return theaters;
+        }
+
+        public List<Screening> GetScreeningsWithFreeSeatsMoreThan(int minFreeSeats)
+        {
+            using var connection = new NpgsqlConnection(connectionString);
+            connection.Open();
+            
+            var sql = @"
+                SELECT s.*, m.title as movie_title, t.name as theater_name
+                FROM screenings s
+                JOIN movies m ON s.movie_id = m.id
+                JOIN theaters t ON s.theater_id = t.id
+                WHERE s.available_seats > @minFreeSeats
+                ORDER BY s.available_seats DESC";
+            
+            using var command = new NpgsqlCommand(sql, connection);
+            command.Parameters.AddWithValue("@minFreeSeats", minFreeSeats);
+            
+            using var reader = command.ExecuteReader();
+            
+            var screenings = new List<Screening>();
+            while (reader.Read())
+            {
+                screenings.Add(new Screening
+                {
+                    Id = reader.GetInt32(0),
+                    MovieId = reader.GetInt32(1),
+                    TheaterId = reader.GetInt32(2),
+                    ScreeningTime = reader.GetDateTime(3),
+                    TicketPrice = reader.GetDecimal(4),
+                    AvailableSeats = reader.GetInt32(5),
+                    MovieTitle = reader.GetString(6),
+                    TheaterName = reader.GetString(7)
+                });
+            }
+            return screenings;
+        }
     public List<Screening> GetAllScreenings()
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);

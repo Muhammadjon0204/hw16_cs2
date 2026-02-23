@@ -2,12 +2,10 @@
 using Infrastructure.Interface;
 using Infrastructure.Service;
 
-
-IMovie movieService = new MovieService();
-ITheater theaterService = new TheaterService();
+MovieService movieService = new MovieService();
+TheaterService theaterService = new TheaterService();
 IScreeningService screeningService = new ScreeningService();
 ITicketService ticketService = new TicketService();
-
 
 Console.WriteLine("=== ДОБАВЛЕНИЕ ФИЛЬМОВ ===\n");
 
@@ -35,7 +33,6 @@ movieService.AddMovie(movie1);
 movieService.AddMovie(movie2);
 Console.WriteLine("Фильмы успешно добавлены!\n");
 
-
 Console.WriteLine("=== ВСЕ ФИЛЬМЫ ===\n");
 var allMovies = movieService.GetAllMovies();
 foreach (var movie in allMovies)
@@ -44,15 +41,13 @@ foreach (var movie in allMovies)
 }
 Console.WriteLine();
 
-
-Console.WriteLine("=== ФИЛЬМЫ ЖАНРА \n");
+Console.WriteLine("=== ФИЛЬМЫ ЖАНРА Sci-Fi ===\n");
 var sciFiMovies = movieService.GetMoviesByGenre("Sci-Fi");
 foreach (var movie in sciFiMovies)
 {
     Console.WriteLine($"Название: {movie.Title}, Режиссер: {movie.Director}, Год: {movie.Year}");
 }
 Console.WriteLine();
-
 
 Console.WriteLine("=== УНИКАЛЬНЫЕ РЕЖИССЕРЫ ===\n");
 var directors = movieService.GetUniqueDirectors();
@@ -61,7 +56,6 @@ foreach (var director in directors)
     Console.WriteLine($"- {director}");
 }
 Console.WriteLine();
-
 
 Console.WriteLine("=== ДОБАВЛЕНИЕ КИНОТЕАТРОВ ===\n");
 
@@ -87,7 +81,6 @@ theaterService.AddTheater(theater1);
 theaterService.AddTheater(theater2);
 Console.WriteLine("Кинотеатры успешно добавлены!\n");
 
-
 Console.WriteLine("=== ВСЕ КИНОТЕАТРЫ ===\n");
 var allTheaters = theaterService.GetAllTheaters();
 foreach (var theater in allTheaters)
@@ -96,9 +89,7 @@ foreach (var theater in allTheaters)
 }
 Console.WriteLine();
 
-
 Console.WriteLine("=== ДОБАВЛЕНИЕ СЕАНСОВ ===\n");
-
 
 var movies = movieService.GetAllMovies();
 var theaters = theaterService.GetAllTheaters();
@@ -131,7 +122,6 @@ if (movies.Count >= 2 && theaters.Count >= 2)
     screeningService.AddScreening(screening2);
     Console.WriteLine("Сеансы успешно добавлены!\n");
 
-
     Console.WriteLine("=== ВСЕ СЕАНСЫ (СОРТИРОВКА ПО ВРЕМЕНИ) ===\n");
     var screenings = screeningService.GetScreeningsSortedByTime();
     foreach (var screening in screenings)
@@ -140,7 +130,6 @@ if (movies.Count >= 2 && theaters.Count >= 2)
     }
     Console.WriteLine();
 
-
     Console.WriteLine("=== ПЕРВЫЕ 5 СЕАНСОВ ===\n");
     var firstFiveScreenings = screeningService.GetFirstFiveScreenings();
     foreach (var screening in firstFiveScreenings)
@@ -148,7 +137,6 @@ if (movies.Count >= 2 && theaters.Count >= 2)
         Console.WriteLine($"ID: {screening.Id}, Фильм: {screening.MovieTitle}, Время: {screening.ScreeningTime:dd.MM.yyyy HH:mm}");
     }
     Console.WriteLine();
-
 
     Console.WriteLine("=== КОЛИЧЕСТВО СЕАНСОВ ПО ФИЛЬМАМ ===\n");
     var screeningCountPerMovie = screeningService.GetScreeningCountPerMovie();
@@ -166,12 +154,19 @@ if (movies.Count >= 2 && theaters.Count >= 2)
         bool result1 = ticketService.BuyTicket(availableScreenings[0].Id, "Alice", "A1");
         Console.WriteLine(result1 ? "Билет для Alice успешно куплен!" : "Не удалось купить билет (нет свободных мест)");
         
-
         bool result2 = ticketService.BuyTicket(availableScreenings[0].Id, "Bob", "A2");
         Console.WriteLine(result2 ? "Билет для Bob успешно куплен!" : "Не удалось купить билет (нет свободных мест)");
+        
+        if (availableScreenings.Count > 1)
+        {
+            bool result3 = ticketService.BuyTicket(availableScreenings[1].Id, "Charlie", "B1");
+            Console.WriteLine(result3 ? "Билет для Charlie успешно куплен!" : "Не удалось купить билет (нет свободных мест)");
+            
+            bool result4 = ticketService.BuyTicket(availableScreenings[1].Id, "Diana", "B2");
+            Console.WriteLine(result4 ? "Билет для Diana успешно куплен!" : "Не удалось купить билет (нет свободных мест)");
+        }
     }
     Console.WriteLine();
-
 
     Console.WriteLine("=== ВСЕ БИЛЕТЫ ===\n");
     var allTickets = ticketService.GetAllTickets();
@@ -181,7 +176,6 @@ if (movies.Count >= 2 && theaters.Count >= 2)
     }
     Console.WriteLine();
 
-
     Console.WriteLine("=== ПРОДАННЫЕ БИЛЕТЫ ПО ФИЛЬМАМ ===\n");
     var soldTicketsPerMovie = ticketService.GetSoldTicketsCountPerMovie();
     foreach (var item in soldTicketsPerMovie)
@@ -189,7 +183,6 @@ if (movies.Count >= 2 && theaters.Count >= 2)
         Console.WriteLine($"Фильм: {item.Key}, Продано билетов: {item.Value}");
     }
     Console.WriteLine();
-
 
     if (theaters.Count > 0)
     {
@@ -208,7 +201,131 @@ if (movies.Count >= 2 && theaters.Count >= 2)
     {
         Console.WriteLine($"Фильм: {screening.MovieTitle}, Время: {screening.ScreeningTime:dd.MM.yyyy HH:mm}, Кинотеатр: {screening.TheaterName}");
     }
+
+    Console.WriteLine("\n============ НОВЫЕ ЗАДАЧИ ============\n");
+
+    Console.WriteLine("📌 Сеансы с ценой выше средней");
+    Console.WriteLine("------------------------------------------------------------");
+    Console.WriteLine("ID | Movie        | Price | Screening Time");
+    Console.WriteLine("------------------------------------------------------------");
+    
+    var highPriceScreenings = screeningService.GetScreeningsAboveAveragePrice();
+    foreach (var s in highPriceScreenings)
+    {
+        Console.WriteLine($"{s.Id,-3} | {s.MovieTitle,-12} | {s.TicketPrice,5:F2} | {s.ScreeningTime:dd.MM.yyyy HH:mm}");
+    }
+    Console.WriteLine();
+
+    Console.WriteLine("📌 Проданные билеты по сеансам");
+    Console.WriteLine("------------------------------------------------------------");
+    Console.WriteLine("Screening ID | Movie        | Tickets Sold");
+    Console.WriteLine("------------------------------------------------------------");
+    
+    var ticketsByScreening = ticketService.GetTicketsCountByScreening();
+    foreach (var t in ticketsByScreening)
+    {
+        Console.WriteLine($"{t.ScreeningId,-12} | {t.MovieTitle,-12} | {t.TicketsSold}");
+    }
+    Console.WriteLine();
+
+    Console.WriteLine("📌 Средняя цена билета по кинотеатрам");
+    Console.WriteLine("------------------------------------------------------------");
+    Console.WriteLine("Theater Name      | Avg Price");
+    Console.WriteLine("------------------------------------------------------------");
+    
+    var avgPriceByTheater = screeningService.GetAveragePriceByTheater();
+    foreach (var t in avgPriceByTheater)
+    {
+        Console.WriteLine($"{t.TheaterName,-17} | {t.AvgPrice,8:F2}");
+    }
+    Console.WriteLine();
+
+    Console.WriteLine("📌 Фильмы с длительностью выше средней");
+    Console.WriteLine("------------------------------------------------------------");
+    Console.WriteLine("Title           | Duration");
+    Console.WriteLine("------------------------------------------------------------");
+    
+    var longMovies = movieService.GetMoviesLongerThanAverage();
+    foreach (var m in longMovies)
+    {
+        Console.WriteLine($"{m.Title,-15} | {m.Duration}");
+    }
+    Console.WriteLine();
+
+    string movieName = "Inception";
+    Console.WriteLine($"📌 Кинотеатры с фильмом \"{movieName}\"");
+    Console.WriteLine("------------------------------------------------------------");
+    Console.WriteLine("Theater Name");
+    Console.WriteLine("------------------------------------------------------------");
+    
+    var theatersWithMovie = theaterService.GetTheatersByMovieTitle(movieName);
+    foreach (var t in theatersWithMovie)
+    {
+        Console.WriteLine(t);
+    }
+    Console.WriteLine();
+
+    Console.WriteLine("📌 Количество сеансов по кинотеатрам");
+    
+    var sessionsCount = screeningService.GetSessionsCountByTheater();
+    foreach (var s in sessionsCount)
+    {
+        Console.WriteLine($"{s.TheaterName,-17} | {s.SessionsCount}");
+    }
+    Console.WriteLine();
+
+    
+    Console.WriteLine("📌 Средняя стоимость билета по фильмам");
+    
+    var avgPriceByMovie = ticketService.GetAverageTicketPriceByMovie();
+    foreach (var m in avgPriceByMovie)
+    {
+        Console.WriteLine($"{m.MovieTitle,-18} | {m.AvgPrice,8:F2}");
+    }
+    Console.WriteLine();
+
+    Console.WriteLine("📌 Все проданные билеты");
+    
+    var allTicketsWithDetails = ticketService.GetAllTicketsWithDetails();
+    foreach (var t in allTicketsWithDetails)
+    {
+        Console.WriteLine($"{t.TicketId,-9} | {t.MovieTitle,-18} | {t.TheaterName,-16} | {t.SeatNumber,-4} | {t.CustomerName,-8} | {t.Price,6:F2}");
+    }
+    Console.WriteLine();
+
+    Console.WriteLine("📌 Кинотеатры без ближайших сеансов");
+    
+    var theatersWithoutSessions = screeningService.GetTheatersWithoutSessionsNext7Days();
+    foreach (var t in theatersWithoutSessions)
+    {
+        Console.WriteLine(t);
+    }
+    Console.WriteLine();
+
+    var years = new List<int> { 1994, 1999, 2010 };
+    Console.WriteLine($" Фильмы по выбранным годам: {string.Join(", ", years)}");
+    
+    var moviesByYears = movieService.GetMoviesByYears(years);
+    foreach (var m in moviesByYears)
+    {
+        Console.WriteLine($"{m.Title,-25} | {m.Year}");
+    }
+    Console.WriteLine();
+
+    int minFreeSeats = 50;
+    Console.WriteLine($" Сеансы с количеством свободных мест больше {minFreeSeats}");
+    
+    var freeSeatsScreenings = screeningService.GetScreeningsWithFreeSeatsMoreThan(minFreeSeats);
+    foreach (var s in freeSeatsScreenings)
+    {
+        Console.WriteLine($"{s.Id,-2} | {s.MovieTitle,-12} | {s.AvailableSeats,-10} | {s.ScreeningTime:dd.MM.yyyy HH:mm}");
+    }
+    Console.WriteLine();
+
+    Console.WriteLine("============ Самый продолжительный фильм ============");
+    movieService.GetMovieWithMaxDuration();
 }
 
 Console.WriteLine("\nНажмите любую клавишу для выхода...");
 Console.ReadKey();
+

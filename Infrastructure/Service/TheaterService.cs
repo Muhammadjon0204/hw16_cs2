@@ -1,6 +1,7 @@
 using System;
 using Domain;
 using Infrastructure.Interface;
+using Npgsql;
 
 namespace Infrastructure.Service;
 
@@ -19,6 +20,32 @@ public class TheaterService : ITheater
         command.Parameters.AddWithValue("@phone", theater.Phone);
         command.Parameters.AddWithValue("@capacity", theater.Capacity);
         command.ExecuteNonQuery();
+    }
+
+    public List<string> GetTheatersByMovieTitle(string movieTitle)
+    {
+        using var connection = new NpgsqlConnection(connectionString);
+        connection.Open();
+
+        var sql = @"
+                SELECT DISTINCT t.name
+                FROM theaters t
+                JOIN screenings s ON t.id = s.theater_id
+                JOIN movies m ON s.movie_id = m.id
+                WHERE m.title ILIKE @movieTitle
+                ORDER BY t.name";
+
+        using var command = new NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@movieTitle", $"%{movieTitle}%");
+
+        using var reader = command.ExecuteReader();
+
+        var theaters = new List<string>();
+        while (reader.Read())
+        {
+            theaters.Add(reader.GetString(0));
+        }
+        return theaters;
     }
 
     public void DeleteTheater(int id)
@@ -45,9 +72,9 @@ public class TheaterService : ITheater
                 Id = reader.GetInt32(0),
                 Name = reader.GetString(1),
                 Location = reader.GetString(2),
-                Manager=reader.GetString(3),
-                Phone=reader.GetString(4),
-                Capacity=reader.GetInt32(5)
+                Manager = reader.GetString(3),
+                Phone = reader.GetString(4),
+                Capacity = reader.GetInt32(5)
             };
             theaters.Add(theater);
         }
@@ -68,9 +95,9 @@ public class TheaterService : ITheater
                 Id = reader.GetInt32(0),
                 Name = reader.GetString(1),
                 Location = reader.GetString(2),
-                Manager=reader.GetString(3),
-                Phone=reader.GetString(4),
-                Capacity=reader.GetInt32(5)
+                Manager = reader.GetString(3),
+                Phone = reader.GetString(4),
+                Capacity = reader.GetInt32(5)
             };
         }
     }

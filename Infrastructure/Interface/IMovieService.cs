@@ -5,7 +5,7 @@ namespace Infrastructure.Interface;
 
 public interface IMovie
 {
- List<Movie> GetAllMovies();
+        List<Movie> GetAllMovies();
         Movie GetMovieById(int id);
         void AddMovie(Movie movie);
         void UpdateMovie(Movie movie);
@@ -13,4 +13,7 @@ public interface IMovie
         List<Movie> GetMoviesByGenre(string genre);
         List<string> GetUniqueDirectors();
         List<Movie> GetMoviesSortedByYearDescending();
+        void GetMovieWithMaxDuration();
+        List<Movie> GetMoviesLongerThanAverage();
+        List<Movie> GetMoviesByYears(List<int> years);
 }

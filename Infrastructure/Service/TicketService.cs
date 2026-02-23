@@ -1,6 +1,7 @@
 using System;
 using Domain;
 using Infrastructure.Interface;
+using Npgsql;
 
 namespace Infrastructure.Service;
 
@@ -9,7 +10,7 @@ public class TicketService : ITicketService
     private const string connectionString = "Host=localhost;Database=theater;Username=postgres;Password=mai2026;Port=5432";
     public void AddTicket(Ticket ticket)
     {
-       using var connection = new Npgsql.NpgsqlConnection(connectionString);
+        using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
         var sql = $"INSERT INTO tickets (screening_id, customer_name, seat_number, price) VALUES (@screening_id, @customer_name, @seat_number, @price)";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
@@ -57,13 +58,13 @@ public class TicketService : ITicketService
         connection.Open();
         var sql = $"DELETE FROM tickets WHERE id = @id";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
-        command.Parameters.AddWithValue(@"id",id);
+        command.Parameters.AddWithValue(@"id", id);
         command.ExecuteNonQuery();
     }
 
     public List<Ticket> GetAllTickets()
     {
-      using var connection = new Npgsql.NpgsqlConnection(connectionString);
+        using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
         var sql = "SELECT t.id, t.screening_id, t.customer_name, t.seat_number, t.price, s.screening_time FROM tickets t JOIN screenings s ON t.screening_id = s.id";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
@@ -88,13 +89,13 @@ public class TicketService : ITicketService
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-  var sql = @"
+        var sql = @"
         SELECT m.title, COUNT(*) as sold_count 
         FROM tickets t 
         JOIN screenings s ON t.screening_id = s.id
         JOIN movies m ON s.movie_id = m.id
-        GROUP BY m.title";      
-          using var command = new Npgsql.NpgsqlCommand(sql, connection);
+        GROUP BY m.title";
+        using var command = new Npgsql.NpgsqlCommand(sql, connection);
         using var reader = command.ExecuteReader();
         var result = new Dictionary<string, int>();
         while (reader.Read())
@@ -108,9 +109,9 @@ public class TicketService : ITicketService
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
-        var sql = $"SELECT t.id, t.screening_id, t.customer_name, t.seat_number, t.price, s.screening_time FROM tickets t JOIN screenings s ON t.screening_id = s.id WHERE t.id = @id"; 
+        var sql = $"SELECT t.id, t.screening_id, t.customer_name, t.seat_number, t.price, s.screening_time FROM tickets t JOIN screenings s ON t.screening_id = s.id WHERE t.id = @id";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
-        command.Parameters.AddWithValue(@"id",id);
+        command.Parameters.AddWithValue(@"id", id);
         using var reader = command.ExecuteReader();
         if (reader.Read())
         {
@@ -129,11 +130,11 @@ public class TicketService : ITicketService
 
     public List<Ticket> GetTicketsByMovie(int movieId)
     {
-       using var connection = new Npgsql.NpgsqlConnection(connectionString);
+        using var connection = new Npgsql.NpgsqlConnection(connectionString);
         connection.Open();
         var sql = $"SELECT t.id, t.screening_id, t.customer_name, t.seat_number, t.price, s.screening_time FROM tickets t JOIN screenings s ON t.screening_id = s.id WHERE s.movie_id = @movieId";
         using var command = new Npgsql.NpgsqlCommand(sql, connection);
-        command.Parameters.AddWithValue(@"movieId",movieId);
+        command.Parameters.AddWithValue(@"movieId", movieId);
         using var reader = command.ExecuteReader();
         var tickets = new List<Ticket>();
         while (reader.Read())
@@ -174,8 +175,101 @@ public class TicketService : ITicketService
         }
         return tickets;
     }
-    
 
+    public List<(int ScreeningId, string MovieTitle, int TicketsSold)> GetTicketsCountByScreening()
+    {
+        using var connection = new NpgsqlConnection(connectionString);
+        connection.Open();
+
+        var sql = @"
+                SELECT 
+                    s.id,
+                    m.title,
+                    COUNT(t.id) as tickets_sold
+                FROM screenings s
+                JOIN movies m ON s.movie_id = m.id
+                LEFT JOIN tickets t ON s.id = t.screening_id
+                GROUP BY s.id, m.title
+                ORDER BY tickets_sold DESC";
+
+        using var command = new NpgsqlCommand(sql, connection);
+        using var reader = command.ExecuteReader();
+
+        var result = new List<(int, string, int)>();
+        while (reader.Read())
+        {
+            result.Add((
+                reader.GetInt32(0),
+                reader.GetString(1),
+                reader.GetInt32(2)
+            ));
+        }
+        return result;
+    }
+
+    public List<(string MovieTitle, decimal AvgPrice)> GetAverageTicketPriceByMovie()
+    {
+        using var connection = new NpgsqlConnection(connectionString);
+        connection.Open();
+
+        var sql = @"
+                SELECT 
+                    m.title,
+                    COALESCE(AVG(t.price), 0) as avg_price
+                FROM movies m
+                LEFT JOIN screenings s ON m.id = s.movie_id
+                LEFT JOIN tickets t ON s.id = t.screening_id
+                GROUP BY m.id, m.title
+                HAVING AVG(t.price) IS NOT NULL
+                ORDER BY avg_price DESC";
+
+        using var command = new NpgsqlCommand(sql, connection);
+        using var reader = command.ExecuteReader();
+
+        var result = new List<(string, decimal)>();
+        while (reader.Read())
+        {
+            result.Add((reader.GetString(0), reader.GetDecimal(1)));
+        }
+        return result;
+    }
+
+    public List<(int TicketId, string MovieTitle, string TheaterName, string SeatNumber, string CustomerName, decimal Price)> GetAllTicketsWithDetails()
+    {
+        using var connection = new NpgsqlConnection(connectionString);
+        connection.Open();
+
+        var sql = @"
+                SELECT 
+                    t.id,
+                    m.title,
+                    th.name,
+                    t.seat_number,
+                    t.customer_name,
+                    t.price
+                FROM tickets t
+                JOIN screenings s ON t.screening_id = s.id
+                JOIN movies m ON s.movie_id = m.id
+                JOIN theaters th ON s.theater_id = th.id
+                ORDER BY t.id";
+
+        using var command = new NpgsqlCommand(sql, connection);
+        using var reader = command.ExecuteReader();
+
+        var result = new List<(int, string, string, string, string, decimal)>();
+        while (reader.Read())
+        {
+            result.Add((
+                reader.GetInt32(0),
+                reader.GetString(1),
+                reader.GetString(2),
+                reader.GetString(3),
+                reader.GetString(4),
+                reader.GetDecimal(5)
+            ));
+        }
+        return result;
+    }
     public void UpdateTicket(Ticket ticket)
     {
         using var connection = new Npgsql.NpgsqlConnection(connectionString);
